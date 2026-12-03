@@ -1,18 +1,15 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from "zustand"
 
-export const useAuthStore = create(
-  persist(
-    (set) => ({
-      user: null,
-      token: null,
-      isAuthenticated: false,
+type AuthState = {
+  email: string | null
+  token: string | null
+  login: (email: string, token: string) => void
+  logout: () => void
+}
 
-      login: (email, token) => set({ email, token, isAuthenticated: true }),
-      logout: () => set({ user: null, token: null, isAuthenticated: false }),
-    }),
-    {
-      name: 'auth-storage', // saves to localStorage automatically
-    }
-  )
-);
+export const useAuthStore = create<AuthState>()((set) => ({
+  email: null,
+  token: null,
+  login: (email, token) => set({ email, token }),
+  logout: () => set({ email: null, token: null }),
+}))
