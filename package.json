@@ -14,7 +14,9 @@
   "workspaces": [
     "apps/api",
     "apps/web",
-    "apps/voice",
-    "packages/contracts"
-  ]
+    "apps/voice"
+  ],
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
 }

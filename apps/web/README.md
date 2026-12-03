@@ -1,75 +1,54 @@
-# React + TypeScript + Vite
+# Super Chat web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This React app uses the Express API for sign-in, saved chats, and streamed replies. Voice mode connects to LiveKit from an open chat.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 24 or newer. Run these commands from the monorepo root.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+docker compose up -d postgres qdrant
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Set `DATABASE_URL` and `JWT_ACCESS_SECRET` in `apps/api/.env` using the [API environment example](../api/.env.example). Add a Gemini key for AI replies. Tavily and Firecrawl keys enable web search and page reading.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+npm run db:plan -w apps/api
+npm run db:push -w apps/api
+npm run dev -w apps/api
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+In another terminal, run the frontend.
 
+```bash
+npm run dev -w apps/web
+```
+
+Open the URL printed by Vite. The browser defaults to `http://localhost:5000/api`. If you use a different API URL, copy [the frontend environment example](.env.example) to `apps/web/.env` and set `VITE_API_BASE_URL`. Match `WEB_ORIGIN` in the API environment to the browser's origin.
+
+The sign-in token lives in memory. Sign in again after a full reload to reopen your saved chats from the sidebar.
+
+## Voice
+
+Set the LiveKit connection variables in both the API and [worker environment](../voice/.env.example). Configure the ElevenLabs key and voice ID in the worker environment, then run:
+
+```bash
+npm run download-files -w apps/voice
+npm run start -w apps/voice
+```
+
+Open an existing chat or select **New voice chat** on the start page. Select **Voice** and grant microphone access. Serve the frontend over HTTPS when using a deployed URL. The app shows live captions, then reloads the saved messages when a turn completes. [LiveKit browser quickstart](https://docs.livekit.io/frontends/start/react-quickstart/)
+
+## Project map
+
+- [Auth page](src/pages/auth/Auth.tsx) sends credentials to Express and stores the returned token.
+- [Browser API client](src/lib/chat-api.ts) adds the Bearer header and reads streamed reply events.
+- [Chat layout](src/layouts/Chat.layout.tsx) guards the chat routes and loads the sidebar.
+- [Chat page](src/pages/chat/Chat.tsx) shows saved messages and appends reply chunks as they arrive.
+- [Voice controls](src/components/chat/ChatVoice.tsx) manage the LiveKit connection, microphone, and playback.
+
+```bash
+npm run lint -w apps/web
+npm run build -w apps/web
 ```
