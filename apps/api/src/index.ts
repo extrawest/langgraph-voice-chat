@@ -1,27 +1,23 @@
-import dotenv from "dotenv";
-import express from "express";
-import cors from "cors";
-import indexRouter from "./routes/index.router.ts";
-import rateLimit from "express-rate-limit";
-import morgan from "morgan";
+import { createApp } from "./app.ts";
+import { requireEnv } from "./config.ts";
 
-dotenv.config();
+const configuredPort = process.env.PORT ?? "5000";
+const port = Number(configuredPort);
+if (!/^\d+$/.test(configuredPort) || !Number.isInteger(port) || port > 65535) {
+  throw new Error("PORT must be an integer between 0 and 65535.");
+}
 
-const app = express();
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 300,
+requireEnv("JWT_ACCESS_SECRET");
+const app = createApp();
+const server = app.listen(port, (error) => {
+  if (error) {
+    console.error(`Could not start the API on port ${port}: ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const address = server.address();
+  if (address && typeof address === "object") {
+    console.log(`API is listening on port ${address.port}`);
+  }
 });
-
-app.use(cors({
-  origin: '*',
-}));
-app.use(express.json());
-app.use(limiter);
-app.use(morgan("dev"));
-
-app.listen(process.env.PORT || 5000, () =>
-    console.log(`Server is running on port ${process.env.PORT || 5000}`),
-);
-
-app.use("/api", indexRouter);

@@ -1,22 +1,42 @@
+import { eq } from "drizzle-orm";
+import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
+import { requireEnv } from "../config.ts";
 import { db } from "../db/index.ts";
-import { eq } from 'drizzle-orm';
 import { usersTable } from "../db/schema.ts";
-import type { NextFunction, Request, Response } from "express";
 
-export const userProtect = async (req: Request & { user: { id: number, email: string } }, res: Response, next: NextFunction) => {
-  const { access_token } = req.cookies;
-  if (!access_token) return res.status(401).json({ message: "Unauthorized" });
-  else {
-    try {
-      const decoded = jwt.verify(access_token, process.env.JWT_ACCESS_SECRET!);
-      const user = await db.select({ id: usersTable.id, email: usersTable.email }).from(usersTable).where(eq(usersTable.id, decoded.id)).limit(1);
-      if (!user) return res.status(401).json({ message: "Unauthorized" });
-      req.user = user[0];
-      next();
-    } catch (error) {
-      console.log(error);
-      return res.status(401).json({ message: "Unauthorized, invalid token" });
-    }
+export type AuthenticatedUser = { id: number; email: string };
+export type AuthLocals = { user: AuthenticatedUser };
+
+export const userProtect: RequestHandler = async (req, res, next) => {
+  const token = req.get("Authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
   }
+
+  const secret = requireEnv("JWT_ACCESS_SECRET");
+  let decoded: unknown;
+  try {
+    decoded = jwt.verify(token, secret, { algorithms: ["HS256"] });
+  } catch {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+
+  if (typeof decoded !== "object" || decoded === null || !("id" in decoded)
+      || typeof decoded.id !== "number" || !Number.isSafeInteger(decoded.id) || decoded.id < 1) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const [user] = await db.select({ id: usersTable.id, email: usersTable.email })
+    .from(usersTable).where(eq(usersTable.id, decoded.id)).limit(1);
+  if (!user) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+
+  (res.locals as AuthLocals).user = user;
+  next();
 };

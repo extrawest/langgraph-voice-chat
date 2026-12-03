@@ -1,4 +1,4 @@
-import 'dotenv/config';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { drizzle } from "drizzle-orm/node-postgres";
+import { requireEnv } from "../config.ts";
 
-export const db = drizzle(process.env.DATABASE_URL!);
+export const db = drizzle(requireEnv("DATABASE_URL"));

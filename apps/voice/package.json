@@ -3,13 +3,27 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "devDependencies": {},
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node ./src/main.ts start",
+    "dev": "node ./src/main.ts dev",
+    "console": "node ./src/main.ts console",
+    "download-files": "node ./src/main.ts download-files",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "keywords": [],
   "author": "",
   "license": "Apache-2.0",
-  "type": "commonjs",
-  "private": true
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@livekit/agents": "^1.11.1",
+    "@livekit/agents-plugin-elevenlabs": "^1.11.1",
+    "@livekit/agents-plugin-silero": "^1.11.1",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
 }
