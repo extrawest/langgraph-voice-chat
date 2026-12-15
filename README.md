@@ -2,9 +2,11 @@
 
 A multi-tenant Node.js chatbot with streaming text, cross-chat memory, web search, website summarization and a LiveKit voice worker. React and Express share one chat API. The voice worker calls the same LangGraph workflow as the text client.
 
-**[Watch the web demo](docs/web-demo.mp4)** · [Setup](#local-setup) · [Workflow](#langgraph-workflow) · [Deployment](#deployment) · [License](LICENSE)
+**[Voice demo with audio](docs/voice-demo.mp4)** · **[Web demo](docs/web-demo.mp4)** · [Setup](#local-setup) · [Workflow](#langgraph-workflow) · [Deployment](#deployment) · [License](LICENSE)
 
-The 42-second recording shows registration, streaming replies, recall in a second chat, reloading saved history, Tavily search and Firecrawl summarization. It combines two browser sessions with synthetic accounts and shortened waits. The recording is silent and excludes microphone and speaker testing.
+The 24-second voice demo uses an ElevenLabs-generated question as microphone input. It shows LiveKit connecting, captions appearing and the spoken answer being saved to the chat. Both voices were generated with [ElevenLabs](https://elevenlabs.io/).
+
+The 42-second web recording shows registration, streaming replies, recall in a second chat, reloading saved history, Tavily search and Firecrawl summarization. It combines two browser sessions with synthetic accounts and shortened waits. The recording is silent and excludes microphone and speaker testing.
 
 ![A Tavily search with cited results in the chat interface](docs/search.png)
 
@@ -138,13 +140,13 @@ npm run dev -w apps/voice
 
 Open a conversation, click **Voice**, grant microphone access and ask a question. Check both captions, listen for the response, end the session and reload the chat. Use HTTPS outside localhost.
 
-To test the voice agent directly in your terminal/console, set `VOICE_CONSOLE_CHAT_ID` and `VOICE_CONSOLE_ACCESS_TOKEN` in `apps/voice/.env` and run:
+Install the [LiveKit CLI](https://docs.livekit.io/reference/developer-tools/livekit-cli/agent/) for its local console broker. On macOS, run `brew install livekit-cli`. To test the voice agent directly in your terminal/console, set `VOICE_CONSOLE_CHAT_ID` and `VOICE_CONSOLE_ACCESS_TOKEN` in `apps/voice/.env` and run:
 
 ```bash
 npm run console -w apps/voice
 ```
 
-Use a dedicated test account. The sign-in endpoint returns `access_token` and the chat URL ends with the chat ID. Keep these values private. Console turns use the normal authenticated route and are saved as voice messages. Browser voice sessions use a separate short-lived token scoped to the selected chat.
+Use a dedicated test account. The sign-in endpoint returns `access_token` and the chat URL ends with the chat ID. Keep these values private. The console token expires after 24 hours. Sign in again to get a new one. Console turns use the normal authenticated route and are saved as voice messages. Browser voice sessions use a separate short-lived token scoped to the selected chat.
 
 ### 6. Run LangSmith Evaluation
 
@@ -183,7 +185,7 @@ Use Node.js 24 or later, a managed PostgreSQL database, Qdrant Cloud and a host 
 
 - **Memory or embeddings pending.** The API stores pending work on the Qdrant message. It scans every minute, starting two minutes after the turn, with up to six retries and exponential backoff. Check provider quotas and server logs. Memory extraction is selective and may omit details.
 - **Missing tool results.** Check the API keys, outbound HTTPS and provider quotas. Failed tool calls produce a warning and do not count as successful executions.
-- **Voice unavailable.** Check that the API and worker use the same LiveKit project and agent name. Confirm that the worker is connected and that the selected ElevenLabs voice is available to your account.
+- **Voice unavailable.** Check that the API and worker use the same LiveKit project and agent name. If port 5000 is in use, set `PORT=5050` in the API environment, `VITE_API_BASE_URL=http://localhost:5050/api` in the web environment and `CHAT_API_URL=http://localhost:5050` in the worker environment. Confirm that the worker is connected and that the selected ElevenLabs voice is available to your account.
 - **Chats fail to load.** Verify PostgreSQL connectivity, the Qdrant endpoint, and the named 768-dimensional cosine vector `embedding`. Use a separate collection instead of overwriting incompatible data.
 
 ## License

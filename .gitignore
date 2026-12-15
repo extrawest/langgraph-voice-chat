@@ -157,3 +157,5 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 qdrant_data
+
+.DS_Store
