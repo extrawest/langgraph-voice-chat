@@ -30,12 +30,13 @@ const handleRequestError: ErrorRequestHandler = (error: unknown, _req, res, next
 
 export function createApp() {
   const app = express();
+  if (process.env.RENDER === "true") app.set("trust proxy", 1);
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 300,
   });
 
-  app.use(cors({ origin: process.env.WEB_ORIGIN || "*" }));
+  app.use(cors({ origin: process.env.WEB_ORIGIN || process.env.RENDER_EXTERNAL_URL || "*" }));
   app.use(express.json());
   app.use("/api", limiter);
   app.use(morgan("dev"));
