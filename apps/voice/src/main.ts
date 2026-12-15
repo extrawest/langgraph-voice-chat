@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { cli, defineAgent, ServerOptions, voice } from "@livekit/agents";
 import * as elevenlabs from "@livekit/agents-plugin-elevenlabs";
 import * as silero from "@livekit/agents-plugin-silero";
-import { streamApiTurn, type VoiceChat } from "./api-turn.ts";
+import { ChatLLM } from "./chat-llm.ts";
+import type { VoiceChat } from "./api-turn.ts";
 
 export default defineAgent({
   prewarm: async (proc) => {
@@ -39,6 +40,11 @@ export default defineAgent({
     }
 
     const session = new voice.AgentSession({
+      llm: new ChatLLM(chat, async (chatId, turnId) => {
+        await ctx.room.localParticipant?.sendText(JSON.stringify({ chatId, turnId }), {
+          topic: "chat.turn.saved",
+        });
+      }),
       stt: new elevenlabs.STT({ model: "scribe_v2_realtime" }),
       tts: new elevenlabs.TTS({ model: "eleven_flash_v2_5", voiceId }),
       vad: ctx.proc.userData.vad as silero.VAD,
@@ -50,29 +56,6 @@ export default defineAgent({
       room: ctx.room,
       agent: voice.Agent.create({
         instructions: "You are the voice interface for the chat service.",
-
-        async *llmNode(_ctx, chatContext) {
-          const message = chatContext.items.findLast((item) =>
-            item.type === "message" && item.role === "user"
-          );
-          if (message?.type !== "message" || !message.textContent?.trim()) return;
-
-          const controller = new AbortController();
-          try {
-            for await (const event of streamApiTurn(chat, message.id, message.textContent, controller.signal)) {
-              if (event.type === "delta" && event.text) yield event.text;
-              if (event.type === "done" && !chat.consoleMode) {
-                // The UI can reload its transcript once it receives the committed IDs.
-                await ctx.room.localParticipant?.sendText(JSON.stringify({
-                  chatId: event.chatId,
-                  turnId: event.turnId,
-                }), { topic: "chat.turn.saved" }).catch(() => undefined);
-              }
-            }
-          } finally {
-            controller.abort();
-          }
-        },
       }),
     });
     await ctx.connect();

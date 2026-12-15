@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { createJSONStorage, persist } from "zustand/middleware"
 
 type AuthState = {
   email: string | null
@@ -7,9 +8,12 @@ type AuthState = {
   logout: () => void
 }
 
-export const useAuthStore = create<AuthState>()((set) => ({
+export const useAuthStore = create<AuthState>()(persist((set) => ({
   email: null,
   token: null,
   login: (email, token) => set({ email, token }),
   logout: () => set({ email: null, token: null }),
+}), {
+  name: "chat-session",
+  storage: createJSONStorage(() => sessionStorage),
 }))

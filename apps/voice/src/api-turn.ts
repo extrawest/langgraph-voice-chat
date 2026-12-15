@@ -39,7 +39,7 @@ export async function* streamApiTurn(
       "Content-Type": "application/json",
       Accept: "text/event-stream",
     },
-    body: JSON.stringify({ text, requestId: requestIdForMessage(chat.room, messageId) }),
+    body: JSON.stringify({ text, source: "voice", requestId: requestIdForMessage(chat.room, messageId) }),
     signal,
   });
 

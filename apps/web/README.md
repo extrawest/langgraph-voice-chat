@@ -1,4 +1,4 @@
-# Super Chat web
+# LangGraph Voice Chat web
 
 This React app uses the Express API for sign-in, saved chats, and streamed replies. Voice mode connects to LiveKit from an open chat.
 
@@ -27,7 +27,7 @@ npm run dev -w apps/web
 
 Open the URL printed by Vite. The browser defaults to `http://localhost:5000/api`. If you use a different API URL, copy [the frontend environment example](.env.example) to `apps/web/.env` and set `VITE_API_BASE_URL`. Match `WEB_ORIGIN` in the API environment to the browser's origin.
 
-The sign-in token lives in memory. Sign in again after a full reload to reopen your saved chats from the sidebar.
+The browser keeps the JWT in session storage so the chat survives a refresh in the same tab. Sign out to clear the session.
 
 ## Voice
 

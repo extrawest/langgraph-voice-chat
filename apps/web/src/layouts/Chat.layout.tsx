@@ -22,6 +22,8 @@ function ChatWorkspace({ token, email, logout }: {
 }) {
   const { id } = useParams()
   const [chats, setChats] = useState<Chat[] | null>(null)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const historyRequest = useRef<AbortController | null>(null)
@@ -34,19 +36,28 @@ function ChatWorkspace({ token, email, logout }: {
     return true
   }, [logout])
 
-  const refreshChats = useCallback(() => {
+  const loadChats = useCallback((cursor?: string) => {
     historyRequest.current?.abort()
     const controller = new AbortController()
     historyRequest.current = controller
-    void listChats(token, controller.signal).then((updatedChats) => {
+    void listChats(token, controller.signal, cursor).then((page) => {
       if (controller.signal.aborted) return
-      setChats(updatedChats)
+      setNextCursor(page.nextCursor)
+      setChats((previous) => {
+        if (!cursor) return page.chats
+        const existing = new Set(previous?.map(chat => chat.id))
+        return [...(previous ?? []), ...page.chats.filter(chat => !existing.has(chat.id))]
+      })
       setError(false)
     }).catch((cause: unknown) => {
       if (controller.signal.aborted || handleUnauthorized(cause)) return
       setError(true)
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
     })
   }, [handleUnauthorized, token])
+
+  const refreshChats = useCallback(() => loadChats(), [loadChats])
 
   useEffect(() => {
     refreshChats()
@@ -124,6 +135,12 @@ function ChatWorkspace({ token, email, logout }: {
               </li>
             ))}
           </ul>
+          {nextCursor && (
+            <Button variant="ghost" size="sm" className="mt-2 w-full" disabled={loading}
+              onClick={() => { setLoading(true); loadChats(nextCursor) }}>
+              {loading ? "Loading…" : "Load older chats"}
+            </Button>
+          )}
         </nav>
 
         <div className="mt-4 flex items-center gap-2.5 border-t border-sidebar-border px-1 pt-3">

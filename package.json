@@ -1,10 +1,15 @@
 {
-  "name": "super-ultra-cool-ai-chat",
+  "name": "langgraph-voice-chat",
   "version": "1.0.0",
-  "description": "",
+  "description": "Multi-tenant LangGraph chat with LiveKit voice, Gemini, Qdrant, Mem0 and MCP tools",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm test --workspaces --if-present",
+    "test:integration": "bash scripts/integration.sh",
+    "test:live": "LIVE_AI=1 bash scripts/integration.sh",
+    "build": "npm run typecheck --workspaces --if-present && npm run build -w apps/web",
+    "start": "npm start -w apps/api",
+    "check": "npm run build && npm run lint -w apps/web && npm test"
   },
   "keywords": [],
   "author": "",

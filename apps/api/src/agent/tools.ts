@@ -24,14 +24,15 @@ async function callMcpTool(
     await client.connect(transport, options);
     const reply = await client.callTool({ name, arguments: args }, CallToolResultSchema, options);
     const result = CallToolResultSchema.parse(reply);
-    if (result.isError) return `${name} could not complete the request.`;
+    if (result.isError) throw new Error("MCP request failed");
     const content = result.content
       .flatMap((item) => (item.type === "text" ? [item.text] : []))
       .join("\n");
-    return content.slice(0, MAX_RESULT_LENGTH) || "The tool returned no text.";
+    if (!content.trim()) throw new Error("Empty MCP response");
+    return content.slice(0, MAX_RESULT_LENGTH);
   } catch {
     signal?.throwIfAborted();
-    return `${name} is temporarily unavailable.`;
+    throw new Error(`${name} is temporarily unavailable.`);
   } finally {
     await client.close().catch(() => undefined);
   }
@@ -70,7 +71,7 @@ export function createTools(): StructuredToolInterface[] {
   if (firecrawlKey) {
     tools.push(tool(
       ({ url }, config) => {
-        if (!isPublicWebsite(url)) return "A public website URL is required.";
+        if (!isPublicWebsite(url)) throw new Error("A public website URL is required.");
         return callMcpTool(
           "https://mcp.firecrawl.dev/v2/mcp",
           firecrawlKey,

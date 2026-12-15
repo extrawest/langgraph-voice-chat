@@ -3,7 +3,7 @@ import { getGraph } from "./graph.ts";
 
 export type AgentEvent =
   | { type: "delta"; text: string }
-  | { type: "tool"; name: string; status: "started" | "completed" };
+  | { type: "tool"; name: string; status: "started" | "completed" | "failed" };
 
 type TurnInput = {
   userId: string;
@@ -39,7 +39,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<AgentEvent> {
     } else if (event.event === "on_tool_start") {
       yield { type: "tool", name: event.name, status: "started" };
     } else if (event.event === "on_tool_end" || event.event === "on_tool_error") {
-      yield { type: "tool", name: event.name, status: "completed" };
+      yield { type: "tool", name: event.name, status: event.event === "on_tool_error" ? "failed" : "completed" };
     }
   }
 }

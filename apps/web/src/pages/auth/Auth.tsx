@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Sparkles } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { Link, Navigate, useLocation, useNavigate } from "react-router"
 import { z } from "zod"
@@ -64,12 +63,6 @@ export default function Auth({ mode }: { mode: "sign-in" | "sign-up" }) {
   return (
     <main className="flex min-h-svh flex-col bg-background">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
-        <Link to="/" className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-          <span className="flex size-8 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Sparkles aria-hidden="true" className="size-4" />
-          </span>
-          Super Chat
-        </Link>
         <ModeToggle />
       </header>
 
@@ -110,7 +103,7 @@ export default function Auth({ mode }: { mode: "sign-in" | "sign-up" }) {
             </FieldGroup>
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            {isSignUp ? "Already have an account?" : "New to Super Chat?"}{" "}
+            {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
             <Link className="font-medium text-foreground underline underline-offset-4" to={isSignUp ? "/sign-in" : "/sign-up"} state={state}>
               {isSignUp ? "Sign in" : "Create an account"}
             </Link>

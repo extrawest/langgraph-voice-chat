@@ -2,7 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import Auth from './pages/auth/Auth.tsx'
-import Chat from './pages/chat/Chat.tsx'
+import { Suspense } from 'react'
+import { Chat } from './pages/chat/lazy'
 import ChatLayout from './layouts/Chat.layout.tsx'
 import NewChat from './pages/chat/NewChat.tsx'
 import { ThemeProvider } from './components/ui/theme-provider.tsx'
@@ -17,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="sign-up" element={<Auth key="sign-up" mode="sign-up" />} />
         <Route path="chat" element={<ChatLayout />}>
           <Route index element={<NewChat />} />
-          <Route path=":id" element={<Chat />} />
+          <Route path=":id" element={<Suspense fallback={<p role="status" className="m-auto">Loading chat…</p>}><Chat /></Suspense>} />
         </Route>
         <Route path="*" element={<Navigate to="/chat" replace />} />
       </Routes>

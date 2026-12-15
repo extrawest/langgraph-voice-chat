@@ -5,7 +5,7 @@ import type { Request, Response } from "express";
 import { embedText } from "../agent/embeddings.ts";
 import { rememberTurn } from "../agent/memory.ts";
 import { runTurn } from "../agent/run-turn.ts";
-import { findTurn, getOwnedChat, listMessages, recallMessages, saveTurn, type Message } from "./repository.ts";
+import { markRemembered, findTurn, getOwnedChat, listMessages, recallMessages, saveTurn, type Message } from "./repository.ts";
 
 const activeTurns = new Set<string>();
 const maxTextLength = 12_000;
@@ -124,6 +124,9 @@ export async function streamChatTurn(req: Request, res: Response, source: Messag
     let reply = "";
     for await (const event of runTurn({ userId, chatId: id, messages, text: userText, source, signal })) {
       if (event.type === "delta") reply += event.text;
+      if (event.type === "tool" && event.status === "failed" && !warnings.includes("tool_failed")) {
+        warnings.push("tool_failed");
+      }
       await sendEvent(res, event, signal);
     }
     if (!reply.trim()) throw new Error("The model returned an empty reply.");
@@ -147,7 +150,10 @@ export async function streamChatTurn(req: Request, res: Response, source: Messag
       assistantVector: assistantVector ?? null,
     });
 
-    const remembered = await optionalResult(rememberTurn(userId, userText).then(() => true), 5_000);
+    const remembered = await optionalResult(
+      rememberTurn(userId, userText).then(() => markRemembered(saved[0].id)).then(() => true),
+      10_000,
+    );
     if (!remembered) warnings.push("memory_unavailable");
 
     await sendEvent(res, { type: "done", chatId: id, turnId, messages: saved, warnings }, disconnect.signal);

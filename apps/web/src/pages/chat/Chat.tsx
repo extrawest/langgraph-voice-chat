@@ -25,9 +25,10 @@ const toolLabels: Record<string, string> = {
   firecrawl_scrape: "Reading a source",
 }
 const warningLabels: Record<string, string> = {
-  embeddings_unavailable: "Parts of this chat may be harder to find in future replies.",
+  tool_failed: "A web tool failed. Some information may be unverified.",
+  embeddings_unavailable: "Some embeddings are pending. The server will retry.",
   history_search_unavailable: "The assistant couldn’t search older messages for this reply.",
-  memory_unavailable: "The assistant couldn’t save this turn to memory.",
+  memory_unavailable: "Memory is pending. The server will retry.",
 }
 
 function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {

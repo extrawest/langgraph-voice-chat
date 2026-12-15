@@ -1,3 +1,4 @@
+import { startRecovery } from "./chats/recovery.ts";
 import { createApp } from "./app.ts";
 import { requireEnv } from "./config.ts";
 
@@ -16,6 +17,7 @@ const server = app.listen(port, (error) => {
     return;
   }
 
+  startRecovery();
   const address = server.address();
   if (address && typeof address === "object") {
     console.log(`API is listening on port ${address.port}`);

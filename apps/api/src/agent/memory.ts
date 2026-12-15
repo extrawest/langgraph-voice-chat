@@ -1,8 +1,9 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { Memory } from "mem0ai/oss";
 import {
   EMBEDDING_DIMENSIONS,
-  GEMINI_EMBEDDING_MODEL,
+  embedText,
   getGeminiApiKey,
   getGeminiChatModel,
 } from "./embeddings.ts";
@@ -31,10 +32,20 @@ function getMemory(): Memory {
   memory = new Memory({
     llm: { provider: "google", config: { model: getGeminiChatModel(), apiKey } },
     embedder: {
-      provider: "google",
+      provider: "langchain",
       config: {
-        apiKey,
-        model: GEMINI_EMBEDDING_MODEL,
+        // Gemini can merge a list of contents into one embedding. Mem0 needs
+        // one vector per entity, in input order, for its entity lookup.
+        model: {
+          embedQuery: embedText,
+          async embedDocuments(texts: string[]) {
+            const vectors: number[][] = [];
+            for (let i = 0; i < texts.length; i += 4) {
+              vectors.push(...await Promise.all(texts.slice(i, i + 4).map(embedText)));
+            }
+            return vectors;
+          },
+        },
         embeddingDims: EMBEDDING_DIMENSIONS,
       },
     },
@@ -66,5 +77,15 @@ export async function recallMemories(userId: string, question: string): Promise<
 }
 
 export async function rememberTurn(userId: string, text: string): Promise<void> {
-  await getMemory().add([{ role: "user", content: text }], { userId });
+  const add = () => getMemory().add([{ role: "user", content: text }], { userId });
+  try {
+    await add();
+  } catch (error) {
+    // A temporary provider outage can clear before the next user turn.
+    // Rate limits and other errors are left to the durable recovery scan.
+    const status = error instanceof Error && "status" in error ? error.status : undefined;
+    if (typeof status !== "number" || ![502, 503, 504].includes(status)) throw error;
+    await delay(1000);
+    await add();
+  }
 }

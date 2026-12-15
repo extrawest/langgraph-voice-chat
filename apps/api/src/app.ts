@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import rateLimit from "express-rate-limit";
@@ -36,9 +37,17 @@ export function createApp() {
 
   app.use(cors({ origin: process.env.WEB_ORIGIN || "*" }));
   app.use(express.json());
-  app.use(limiter);
+  app.use("/api", limiter);
   app.use(morgan("dev"));
+  app.get("/healthz", (_req, res) => res.json({ status: "ok" }));
   app.use("/api", indexRouter);
+  if (process.env.SERVE_WEB === "true") {
+    const web = resolve(import.meta.dirname, "../../web/dist");
+    app.use(express.static(web));
+    app.get(["/chat", "/chat/:id", "/sign-in", "/sign-up"], (_req, res) => {
+      res.sendFile(resolve(web, "index.html"));
+    });
+  }
   app.use((_req, res) => res.status(404).json({ message: "Not found" }));
   app.use(handleRequestError);
 

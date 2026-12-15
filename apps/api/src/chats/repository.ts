@@ -53,6 +53,8 @@ async function prepareCollection(qdrant: QdrantClient) {
     turn_id: "keyword",
     updated_at: "integer",
     position: "integer",
+    vector_due: "integer",
+    memory_due: "integer",
   } satisfies Record<string, Schemas["CreateFieldIndex"]["field_schema"]>;
   for (const [field_name, field_schema] of Object.entries(fields)) {
     if (field_name in details.payload_schema) continue;
@@ -141,15 +143,29 @@ export async function createChat(groupId: string, title: string): Promise<Chat> 
   return chat;
 }
 
-export async function listChats(groupId: string): Promise<Chat[]> {
+export type ChatCursor = { at: number; seen: string[] };
+
+export async function listChats(groupId: string, cursor?: ChatCursor) {
   const qdrant = await getQdrant();
+  const must = forTenant(groupId, "chat");
+  if (cursor) must.push({ key: "updated_at", range: { lte: cursor.at } });
+  // Qdrant ordered scroll is inclusive. Exclude only already returned IDs
+  // at the boundary, so chats sharing a millisecond are never skipped.
   const { points } = await qdrant.scroll(collection, {
-    filter: { must: forTenant(groupId, "chat") },
+    filter: { must, must_not: cursor ? [{ has_id: cursor.seen }] : [] },
     order_by: { key: "updated_at", direction: "desc" },
-    limit: 100,
+    limit: 51,
     with_payload: true,
   });
-  return points.map(readChat).sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id));
+  const chats = points.slice(0, 50).map(readChat);
+  const at = chats.at(-1)?.updatedAt;
+  let nextCursor: string | null = null;
+  if (points.length > 50 && at !== undefined) {
+    const seen = chats.filter(chat => chat.updatedAt === at).map(chat => chat.id);
+    if (cursor?.at === at) seen.push(...cursor.seen);
+    nextCursor = Buffer.from(JSON.stringify({ at, seen })).toString("base64url");
+  }
+  return { chats, nextCursor };
 }
 
 export async function getOwnedChat(groupId: string, chatId: string): Promise<Chat | null> {
@@ -236,6 +252,8 @@ export async function saveTurn(input: {
       id: message.id,
       vector: vector ? { [vectorName]: vector } : {},
       payload: {
+        ...(vector ? {} : { vector_due: now + 120_000 }),
+        ...(message.role === "user" ? { memory_due: now + 120_000 } : {}),
         kind: "message", group_id: groupId, chat_id: chat.id, turn_id: turnId,
         source, role: message.role, position: message.position, text: message.text, created_at: now,
       },
@@ -252,4 +270,52 @@ export async function saveTurn(input: {
   const stored = await qdrant.upsert(collection, { points, wait: true });
   if (stored.status !== "completed") throw new Error("Qdrant did not confirm that the turn was saved.");
   return [user, assistant];
+}
+
+// Due times are stored with each message so an API restart cannot lose work.
+// A negative due time means the operation finished or exhausted its retries.
+export async function markRemembered(id: string) {
+  const qdrant = await getQdrant();
+  await qdrant.setPayload(collection, { points: [id], payload: { memory_due: -1 }, wait: true });
+}
+
+export async function retryPending(
+  embed: (text: string) => Promise<number[]>,
+  remember: (userId: string, text: string) => Promise<void>,
+  now = Date.now(),
+) {
+  const qdrant = await getQdrant();
+  for (const key of ["vector_due", "memory_due"] as const) {
+    const { points } = await qdrant.scroll(collection, {
+      filter: { must: [{ key, range: { gte: 0, lte: now } }, { key: "kind", match: { value: "message" } }] },
+      order_by: { key, direction: "asc" },
+      with_payload: true,
+      limit: 5,
+    });
+    for (const point of points) {
+      const message = readMessage(point);
+      const group = point.payload?.group_id;
+      if (typeof group !== "string" || message.id !== messagePointId(group, message.chatId, message.turnId, message.role)) continue;
+      const attempts = Number(point.payload?.[key + "_attempts"] ?? 0) + 1;
+      try {
+        if (key === "memory_due") {
+          if (message.role !== "user") continue;
+          await remember(group, message.text);
+          await markRemembered(message.id);
+        } else {
+          const vector = await embed(message.text);
+          await qdrant.updateVectors(collection, {
+            points: [{ id: message.id, vector: { [vectorName]: vector } }], wait: true,
+          });
+          await qdrant.setPayload(collection, { points: [message.id], payload: { vector_due: -1 }, wait: true });
+        }
+      } catch {
+        const due = attempts >= 6 ? -1 : now + 60_000 * 2 ** attempts;
+        await qdrant.setPayload(collection, {
+          points: [message.id], payload: { [key]: due, [key + "_attempts"]: attempts }, wait: true,
+        });
+        console.warn("Chat recovery failed", { id: message.id, key, attempts, due });
+      }
+    }
+  }
 }

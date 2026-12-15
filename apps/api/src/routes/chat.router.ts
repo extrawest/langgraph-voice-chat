@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createChat, getOwnedChat, listChats, listMessages } from "../chats/repository.ts";
+import { type ChatCursor, createChat, getOwnedChat, listChats, listMessages } from "../chats/repository.ts";
 import { isUuid, streamChatTurn } from "../chats/stream-turn.ts";
 import { userProtect } from "../middleware/auth.middleware.ts";
 
@@ -16,9 +16,21 @@ router.post("/", async (req, res) => {
   return res.status(201).json({ chat });
 });
 
-router.get("/", async (_req, res) => {
-  const chats = await listChats(String(res.locals.user.id));
-  res.json({ chats });
+router.get("/", async (req, res) => {
+  let cursor: ChatCursor | undefined;
+  if (req.query.cursor !== undefined) {
+    try {
+      const raw = req.query.cursor;
+      if (typeof raw !== "string") throw new Error();
+      const value = JSON.parse(Buffer.from(raw, "base64url").toString());
+      if (!Number.isSafeInteger(value.at) || !Array.isArray(value.seen) ||
+          !value.seen.length || !value.seen.every(isUuid)) throw new Error();
+      cursor = value;
+    } catch {
+      return res.status(400).json({ message: "Invalid chat cursor." });
+    }
+  }
+  res.json(await listChats(String(res.locals.user.id), cursor));
 });
 
 router.get("/:chatId/messages", async (req, res) => {
@@ -36,6 +48,6 @@ router.get("/:chatId/messages", async (req, res) => {
   return res.json(page);
 });
 
-router.post("/:chatId/turns", (req, res) => streamChatTurn(req, res, "text"));
+router.post("/:chatId/turns", (req, res) => streamChatTurn(req, res, req.body?.source === "voice" ? "voice" : "text"));
 
 export default router;

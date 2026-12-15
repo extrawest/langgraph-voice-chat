@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowUpRight, FileText, Globe, Lightbulb, Mic, Sparkles } from "lucide-react"
+import { ArrowUpRight, FileText, Globe, Lightbulb, Mic } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router"
 
 import ChatComposer from "@/components/chat/ChatComposer"
@@ -49,12 +49,9 @@ export default function NewChat() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_50%_15%,var(--color-indigo-100)_0%,transparent_66%)] dark:bg-[radial-gradient(ellipse_at_50%_15%,oklch(0.25_0.05_275)_0%,transparent_66%)]">
-      <section aria-labelledby="welcome-heading" className="m-auto w-full max-w-[740px] px-4 py-12 sm:px-8">
+    <div className="flex min-h-0 flex-1 overflow-y-auto">
+      <section aria-labelledby="welcome-heading" className="m-auto w-full max-w-185 px-4 py-12 sm:px-8">
         <div className="mb-7 sm:mb-8">
-          <span className="mb-4 grid size-12 place-items-center rounded-[16px] border border-indigo-200/80 bg-indigo-100 text-indigo-700 dark:border-indigo-400/25 dark:bg-indigo-500/20 dark:text-indigo-300">
-            <Sparkles className="size-5.5" aria-hidden="true" />
-          </span>
           <h2 id="welcome-heading" className="text-balance text-[clamp(2.4rem,6vw,4rem)] leading-[1.05] font-semibold tracking-[-0.06em]">What’s on your mind?</h2>
         </div>
 

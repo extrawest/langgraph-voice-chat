@@ -5,12 +5,13 @@
   "main": "index.js",
   "scripts": {
     "start": "node ./src/index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/*.test.mjs",
     "dev": "node --watch ./src/index.ts",
     "typecheck": "tsc -p tsconfig.json",
     "db:plan": "drizzle-kit push --explain",
     "db:push": "drizzle-kit push",
-    "eval:chat": "node ./src/agent/evaluate.ts"
+    "eval:chat": "node ./src/agent/evaluate.ts",
+    "eval:seed": "node ./src/agent/seed-evaluation.ts"
   },
   "keywords": [],
   "author": "",

@@ -1,5 +1,5 @@
 const apiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL?.trim() || "http://localhost:5000/api"
+  import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.PROD ? "/api" : "http://localhost:5000/api")
 ).replace(/\/+$/, "")
 
 export type Chat = {
@@ -22,7 +22,7 @@ export type ChatMessage = {
 
 export type ChatTurnEvent =
   | { type: "delta"; text: string }
-  | { type: "tool"; name: string; status: "started" | "completed" }
+  | { type: "tool"; name: string; status: "started" | "completed" | "failed" }
   | { type: "done"; chatId: string; turnId: string; messages: ChatMessage[]; warnings?: string[] }
   | { type: "error"; message: string }
 
@@ -79,10 +79,10 @@ export async function signUp(credentials: Credentials): Promise<void> {
   await request("/auth/sign-up", { body: credentials })
 }
 
-export async function listChats(token: string, signal?: AbortSignal): Promise<Chat[]> {
-  const response = await request("/chats", { token, signal })
-  const { chats } = await response.json()
-  return chats
+export async function listChats(token: string, signal?: AbortSignal, cursor?: string):
+  Promise<{ chats: Chat[]; nextCursor: string | null }> {
+  const response = await request(cursor ? `/chats?cursor=${encodeURIComponent(cursor)}` : "/chats", { token, signal })
+  return response.json()
 }
 
 export async function createChat(token: string, title?: string, signal?: AbortSignal): Promise<Chat> {
