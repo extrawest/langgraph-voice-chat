@@ -2,7 +2,9 @@
 
 A multi-tenant Node.js chatbot with streaming text, cross-chat memory, web search, website summarization and a LiveKit voice worker. React and Express share one chat API. The voice worker calls the same LangGraph workflow as the text client.
 
-**[Voice demo with audio](docs/voice-demo.mp4)** · **[Web demo](docs/web-demo.mp4)** · [Setup](#local-setup) · [Workflow](#langgraph-workflow) · [Deployment](#deployment) · [License](LICENSE)
+**[Open the live app](https://langgraph-voice-chat.onrender.com/)** · **[Voice demo with audio](docs/voice-demo.mp4)** · **[Web demo](docs/web-demo.mp4)** · [Setup](#local-setup) · [Workflow](#langgraph-workflow) · [Deployment](#deployment) · [License](LICENSE)
+
+The demo runs on Render with Neon PostgreSQL, Qdrant Cloud and a separate LiveKit Cloud worker. After an idle period, allow about a minute for the web service to start. Register a demo account, open a chat and select **Voice** to use your microphone. Use sample information only. Messages and extracted preferences persist across sessions.
 
 The 24-second voice demo uses an ElevenLabs-generated question as microphone input. It shows LiveKit connecting, captions appearing and the spoken answer being saved to the chat. Both voices were generated with [ElevenLabs](https://elevenlabs.io/).
 
